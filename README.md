@@ -79,6 +79,14 @@ If `--by` is a BED file with 4 or more columns, it is assumed the the 4th column
 That name will be propagated to the `mosdepth` output in the 4th column with the depth in the 5th column.
 If you don't want this behavior, simply send a bed file with 3 columns.
 
+### Alternate contigs and decoys
+
+mosdepth calculates depth at the reference positions recorded in the input
+alignments. Alternate contigs, HLA contigs and decoys in the alignment header
+are treated like other contigs. Reads aligned to an alternate contig contribute
+to its depth under the same read filters. Depth is calculated separately from
+the corresponding primary contig. To report a specific contig, use `--chrom`.
+
 ### exome example
 
 To calculate the coverage in each exome capture region:
