@@ -79,6 +79,13 @@ If `--by` is a BED file with 4 or more columns, it is assumed the the 4th column
 That name will be propagated to the `mosdepth` output in the 4th column with the depth in the 5th column.
 If you don't want this behavior, simply send a bed file with 3 columns.
 
+When using `--by`, contigs without reads in the input alignment can still
+appear in `.regions.bed.gz` with zero depth. Their intervals are omitted from
+the region summary and the regional coverage distribution. If an entire target
+contig has no reads, `total_region` can therefore report a higher mean than
+one calculated across all target intervals. Check the per-region output when
+comparing coverage across the full BED file.
+
 ### exome example
 
 To calculate the coverage in each exome capture region:
