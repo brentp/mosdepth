@@ -66,6 +66,7 @@ Other options:
                                     least threshold bases. Specify multiple integer values separated
                                     by ','.
   -m --use-median                   output median of each region (in --by) instead of mean.
+                                    Applies to the regions BED. The summary still reports means.
   -R --read-groups <string>         only calculate depth for these comma-separated read groups IDs.
   -h --help                         show help
 
