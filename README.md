@@ -79,6 +79,10 @@ If `--by` is a BED file with 4 or more columns, it is assumed the the 4th column
 That name will be propagated to the `mosdepth` output in the 4th column with the depth in the 5th column.
 If you don't want this behavior, simply send a bed file with 3 columns.
 
+With `--by --use-median`, the depth for each interval in `.regions.bed.gz` is
+its median. The `mean` column in `.mosdepth.summary.txt` still reports the
+arithmetic mean depth for the chromosome or the reported regions.
+
 ### exome example
 
 To calculate the coverage in each exome capture region:

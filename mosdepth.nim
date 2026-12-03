@@ -943,6 +943,7 @@ Other options:
                                     least threshold bases. Specify multiple integer values separated
                                     by ','.
   -m --use-median                   output median of each region (in --by) instead of mean.
+                                    Applies to the regions BED; the summary still reports means.
   -R --read-groups <string>         only calculate depth for these comma-separated read groups IDs.
   --exclude-tag <TAG:VALUE>         exclude reads carrying this string tag with this exact value,
                                     e.g. DT:SQ to drop optical duplicates while keeping PCR
