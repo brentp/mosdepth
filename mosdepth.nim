@@ -747,12 +747,15 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
     if region != "":
       var line = new_string_of_cap(16384)
       var me = 0'f64
-      let L = arr.len.uint32
+      let L = if tid == -2: target.length.uint32 else: arr.len.uint32
       for r in region_gen(window, target, bed_regions):
         if tid != -2:
           me = imean(arr, r.start, r.stop, cs)
           chrom_region_stat = chrom_region_stat +
               newDepthStat(arr.toOpenArray(int(min(r.start, L)), int(min(L, r.stop)) - 1))
+        else:
+          chrom_region_stat = chrom_region_stat +
+              depth_stat(cum_length: int(min(r.stop, L)) - int(min(r.start, L)))
         var m = su.format_float(me, ffDecimal, precision = precision)
 
         if r.name == "":
@@ -773,15 +776,17 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
 
         write_thresholds(fthresholds, tid, arr, thresholds, target.name, r)
 
-    if tid != -2:
+    if tid == -2:
+      chrom_stat = depth_stat(cum_length: int(target.length))
+    else:
       chrom_global_distribution.inc(arr, uint32(0), uint32(len(arr) - 1))
       chrom_stat = newDepthStat(arr.toOpenArray(0, len(arr) - 2))
-      global_stat = global_stat + chrom_stat
-      write_summary(target.name, chrom_stat, fh_summary)
-      if region != "":
-        write_summary(target.name & "_region", chrom_region_stat, fh_summary)
-      global_region_stat = global_region_stat + chrom_region_stat
-      chrom_region_stat.clear()
+    global_stat = global_stat + chrom_stat
+    write_summary(target.name, chrom_stat, fh_summary)
+    if region != "":
+      write_summary(target.name & "_region", chrom_region_stat, fh_summary)
+    global_region_stat = global_region_stat + chrom_region_stat
+    chrom_region_stat.clear()
 
     # write the distribution for each chrom
     write_distribution(target.name, chrom_global_distribution, fh_global_dist)
