@@ -754,8 +754,9 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
           chrom_region_stat = chrom_region_stat +
               newDepthStat(arr.toOpenArray(int(min(r.start, L)), int(min(L, r.stop)) - 1))
         else:
-          chrom_region_stat = chrom_region_stat +
-              depth_stat(cum_length: int(min(r.stop, L)) - int(min(r.start, L)))
+          let region_length = int(min(r.stop, L)) - int(min(r.start, L))
+          if region_length > 0:
+            chrom_region_stat = chrom_region_stat + depth_stat(cum_length: region_length)
         var m = su.format_float(me, ffDecimal, precision = precision)
 
         if r.name == "":
@@ -778,6 +779,7 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
 
     if tid == -2:
       chrom_stat = depth_stat(cum_length: int(target.length))
+      if target.length == 0: chrom_stat.min_depth = uint32.high
     else:
       chrom_global_distribution.inc(arr, uint32(0), uint32(len(arr) - 1))
       chrom_stat = newDepthStat(arr.toOpenArray(0, len(arr) - 2))
