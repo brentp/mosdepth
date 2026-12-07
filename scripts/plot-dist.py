@@ -56,7 +56,7 @@ def main():
     <head>
       <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
       <style>
-    div {
+    .coverage-plot {
       width: 800px;
       height: 420px;
     }
@@ -88,7 +88,7 @@ def main():
     tmpl = string.Template(tmpl)
     try:
         with open(args.output, "w") as html:
-            divs = "\n".join("<{div}>{chrom}</{div}><div id='plot-div-{chrom}'></div><hr/>".format(
+            divs = "\n".join("<{div}>{chrom}</{div}><div class='coverage-plot' id='plot-div-{chrom}'></div><hr/>".format(
                 chrom=c, div="h2" if c == "total" else "b") for c in chroms)
             html.write(tmpl.substitute(showlegend="true" if len(
                 sys.argv[1:]) < 20 else "false", plot_divs=divs))
