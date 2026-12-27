@@ -419,6 +419,10 @@ iterator region_gen(window: uint32, target: hts.Target, bed_regions: TableRef[
       for r in bed_regions[target.name]: yield r
       bed_regions.del(target.name)
 
+proc n_bases(r: interval_t, target: hts.Target): int {.inline.} =
+  # number of bases of the region that are inside of the chromosome.
+  int(min(r.stop, target.length)) - int(min(r.start, target.length))
+
 proc imean(vals: coverage_t, start: uint32, stop: uint32, ms: var CountStat[
     uint32]): float64 =
   if start > uint32(len(vals)):
@@ -753,6 +757,8 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
           me = imean(arr, r.start, r.stop, cs)
           chrom_region_stat = chrom_region_stat +
               newDepthStat(arr.toOpenArray(int(min(r.start, L)), int(min(L, r.stop)) - 1))
+        else:
+          chrom_region_stat = chrom_region_stat + zeroDepthStat(r.n_bases(target))
         var m = su.format_float(me, ffDecimal, precision = precision)
 
         if r.name == "":
@@ -764,24 +770,29 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
         doAssert fregion.write_interval(line, target.name, int(r.start), int(
             r.stop)) >= 0
         line = line[0..<0]
-        if tid != -2:
-          if region.isdigit: #stores the aggregated coverage for each region when working with even windows across the genome
-            chrom_region_distribution[min(me.toInt, int64(len(
-                chrom_region_distribution))-1)] += 1
-          else: # stores the per-base coverage in each region specified in the bed file
-            chrom_region_distribution.inc(arr, r.start, r.stop)
+        if region.isdigit: #stores the aggregated coverage for each region when working with even windows across the genome
+          chrom_region_distribution[min(me.toInt, int64(len(
+              chrom_region_distribution))-1)] += 1
+        elif tid != -2: # stores the per-base coverage in each region specified in the bed file
+          chrom_region_distribution.inc(arr, r.start, r.stop)
+        else:
+          chrom_region_distribution[0] += r.n_bases(target)
 
         write_thresholds(fthresholds, tid, arr, thresholds, target.name, r)
 
     if tid != -2:
       chrom_global_distribution.inc(arr, uint32(0), uint32(len(arr) - 1))
       chrom_stat = newDepthStat(arr.toOpenArray(0, len(arr) - 2))
-      global_stat = global_stat + chrom_stat
-      write_summary(target.name, chrom_stat, fh_summary)
-      if region != "":
-        write_summary(target.name & "_region", chrom_region_stat, fh_summary)
-      global_region_stat = global_region_stat + chrom_region_stat
-      chrom_region_stat.clear()
+    else:
+      # no reads on this chrom, so all of its bases have a depth of 0.
+      chrom_global_distribution[0] += int64(target.length)
+      chrom_stat = zeroDepthStat(int(target.length))
+    global_stat = global_stat + chrom_stat
+    write_summary(target.name, chrom_stat, fh_summary)
+    if region != "":
+      write_summary(target.name & "_region", chrom_region_stat, fh_summary)
+    global_region_stat = global_region_stat + chrom_region_stat
+    chrom_region_stat.clear()
 
     # write the distribution for each chrom
     write_distribution(target.name, chrom_global_distribution, fh_global_dist)
@@ -789,10 +800,9 @@ proc main(bam: hts.Bam, chrom: region_t, mapq: int, min_len: int, max_len: int, 
       write_distribution(target.name, chrom_region_distribution, fh_region_dist)
 
     # then copy it to the genome distribution
-    if tid >= 0:
-      if region != "":
-        sum_into(chrom_region_distribution, region_distribution)
-      sum_into(chrom_global_distribution, global_distribution)
+    if region != "":
+      sum_into(chrom_region_distribution, region_distribution)
+    sum_into(chrom_global_distribution, global_distribution)
 
     if not skip_per_base:
       if tid == -2:

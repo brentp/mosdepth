@@ -17,6 +17,10 @@ suite "mosdepth-suite":
       dd.clear()
       check dd.min_depth > 0
 
+  test "depthstat without coverage":
+      check zeroDepthStat(3) == newDepthStat(@[0'i32, 0, 0])
+      check zeroDepthStat(0) == newDepthStat(newSeq[int32]())
+
   test "test-quantize-args":
 
     var rs = get_quantize_args(":1")
