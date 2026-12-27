@@ -44,6 +44,11 @@ proc newDepthStat*[T: SomeNumber](d: openArray[T]): depth_stat =
     result.min_depth = min(result.min_depth, dp.uint32)
     result.max_depth = max(result.max_depth, dp.uint32)
 
+proc zeroDepthStat*(length: int): depth_stat =
+  ## stats for `length` bases without any coverage.
+  result.cum_length = length
+  result.min_depth = if length > 0: 0'u32 else: uint32.high
+
 proc clear*(ds: var depth_stat) =
     ds.cum_length = 0
     ds.cum_depth = 0

@@ -29,15 +29,15 @@ assert_equal "$(zgrep ^MT t.per-base.bed.gz)" "MT	0	80	1
 MT	80	16569	0"
 assert_equal "$(zgrep -w ^1 t.per-base.bed.gz)" "1	0	249250621	0"
 assert_equal "$(cat t.mosdepth.summary.txt | grep 'MT')" "MT	16569	80	0.00	0	1"
-assert_equal "$(cat t.mosdepth.summary.txt | grep 'total')" "total	16569	80	0.00	0	1"
+assert_equal "$(cat t.mosdepth.summary.txt | grep 'total')" "total	3137459891	80	0.00	0	1"
 
 run overlapFastMode $exe t --fast-mode tests/ovl.bam
 assert_equal "$(zgrep ^MT t.per-base.bed.gz)" "MT	0	6	1
 MT	6	42	2
 MT	42	80	1
 MT	80	16569	0"
-assert_equal $(cat t.mosdepth.summary.txt  | cut -f 2 | tail -n+2 | sort | uniq) 16569
-assert_equal $(cat t.mosdepth.summary.txt  | cut -f 4 | tail -n+2 | sort | uniq) "0.01"
+assert_equal $(grep ^MT t.mosdepth.summary.txt | cut -f 2) 16569
+assert_equal $(grep ^MT t.mosdepth.summary.txt | cut -f 4) "0.01"
 assert_exit_code 0
 
 
@@ -161,9 +161,9 @@ MOSDEPTH_PRECISION=7 run quantest-named-and-precision $exe -q 0:1:1000 t tests/o
 assert_exit_code 0
 assert_equal "$(zgrep -w ^MT t.quantized.bed.gz)" "MT	0	80	BBB
 MT	80	16569	AAA"
-assert_equal "$(head -1 t.mosdepth.global.dist.txt)" "MT	1	0.0048283"
-assert_equal "$(tail -n +2 t.mosdepth.summary.txt | head -1)" "MT	16569	80	0.0048283	0	1"
-assert_equal "$(tail -n 1 t.mosdepth.summary.txt)" "total	16569	80	0.0048283	0	1"
+assert_equal "$(grep -m 1 ^MT t.mosdepth.global.dist.txt)" "MT	1	0.0048283"
+assert_equal "$(grep ^MT t.mosdepth.summary.txt)" "MT	16569	80	0.0048283	0	1"
+assert_equal "$(tail -n 1 t.mosdepth.summary.txt)" "total	3137459891	80	0.0000000	0	1"
 
 
 run track_header $exe --by tests/track.bed t tests/ovl.bam
@@ -178,12 +178,12 @@ assert_in_stderr "invalid integer: asdf"
 
 $exe -n t tests/ovl.bam
 run test_read_group $exe -n tt tests/ovl.bam -R GT04008021_119
-assert_equal $(cat tt.mosdepth.global.dist.txt | wc -l) 4 
+assert_equal $(cat tt.mosdepth.global.dist.txt | wc -l) 89
 assert_equal $(diff tt.mosdepth.global.dist.txt t.mosdepth.global.dist.txt | wc -l) 0
 assert_exit_code 0
 
 run test_missing_read_group $exe -n tt tests/ovl.bam -R MISSING
-assert_equal "$(cat tt.mosdepth.global.dist.txt)" "MT	0	1.00
+assert_equal "$(grep -E '^(MT|total)' tt.mosdepth.global.dist.txt)" "MT	0	1.00
 total	0	1.00"
 
 run big_chrom $exe t tests/big.bam
@@ -198,12 +198,16 @@ rm -f t.*
 
 run empty_tids $exe t -n --thresholds 1,5 --by tests/empty-tids.bed tests/empty-tids.bam
 assert_exit_code 0
-assert_equal $(grep -w HPV26 -c t.mosdepth.region.dist.txt) 0
+# HPV26 has no reads. it is reported with a depth of 0 and its bases count for the totals.
+assert_equal "$(grep -w HPV26 t.mosdepth.region.dist.txt)" "HPV26	0	1.00"
+assert_equal "$(grep -w HPV26 t.mosdepth.summary.txt)" "HPV26	7855	0	0.00	0	0"
+assert_equal "$(grep ^total t.mosdepth.summary.txt)" "total	1861458	1785795	0.96	0	646
+total_region	1861458	1785795	0.96	0	646"
 rm -f t.*
 
 #regions and global should not be the same when -b is specified
 run regions $exe t_regions -n -b 100 tests/empty-tids.bam 
-assert_equal $(diff -u t_regions.mosdepth.region.dist.txt t_regions.mosdepth.global.dist.txt | wc -l) 1436
+assert_equal $(diff -u t_regions.mosdepth.region.dist.txt t_regions.mosdepth.global.dist.txt | wc -l) 1399
 rm -f t_regions.*
 
 run overlappingPairs $exe t tests/overlapping-pairs.bam
